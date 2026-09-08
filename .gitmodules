@@ -1,0 +1,3 @@
+[submodule "examples/builder-example"]
+	path = examples/builder-example
+	url = https://github.com/BhavyaJain711/builder-example.git
