@@ -38,6 +38,7 @@ export function PreviewPanel({
 }) {
   const { c, spacing, radius, fs } = useThemeStyles(theme);
   const [compiled, setCompiled] = useState<{ tsc: string; zpl: string; svg: string } | null>(null);
+  const [compileError, setCompileError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [showCodePanel, setShowCodePanel] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,10 +48,12 @@ export function PreviewPanel({
       const result = compileTemplate(schema, sampleData, { spec });
       setCompiled({ tsc: result.tsc, zpl: result.zpl, svg: result.svg });
       onPreview?.({ tsc: result.tsc, zpl: result.zpl, svg: result.svg });
+      setCompileError(null);
       setStale(false);
     } catch (err) {
       console.warn("PreviewPanel compileTemplate error:", err);
       setCompiled(null);
+      setCompileError(err instanceof Error ? err.message : "Compilation failed");
       setStale(false);
     }
   };
@@ -97,12 +100,15 @@ export function PreviewPanel({
         <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6 }}>
           Preview
         </Text>
+        <Text style={{ color: compiled ? c.success : c.danger, fontSize: fs.small, fontWeight: "700", marginLeft: spacing * 0.4 }}>
+          {compiled ? "Live" : "Unavailable"}
+        </Text>
       </View>
 
       {showValidation && validation.errors.length > 0 && (
         <View style={{ backgroundColor: c.danger, borderRadius: radius, padding: spacing * 0.7, marginBottom: spacing * 0.6 }}>
           <Text style={{ color: "#fff", fontSize: fs.small, fontWeight: "700" }}>
-            {validation.errors.length} issue{validation.errors.length > 1 ? "s" : ""} — fix before printing
+            {validation.errors.length} issue{validation.errors.length > 1 ? "s" : ""}. Fix before printing.
           </Text>
           {validation.errors.slice(0, 3).map((e, i) => (
             <Text key={i} style={{ color: "#fff", fontSize: fs.small, marginTop: spacing * 0.2, opacity: 0.9 }}>
@@ -115,7 +121,7 @@ export function PreviewPanel({
       {manualPreview && stale && (
         <View style={{ backgroundColor: c.textMuted, borderRadius: radius, padding: spacing * 0.7, marginBottom: spacing * 0.6, opacity: 0.9 }}>
           <Text style={{ color: "#fff", fontSize: fs.small, fontWeight: "700" }}>
-            Preview is outdated — press “Update preview”
+            Preview is outdated. Press "Update preview".
           </Text>
         </View>
       )}
@@ -137,7 +143,16 @@ export function PreviewPanel({
         {compiled ? (
           <SvgXml xml={compiled.svg} width="100%" height="100%" />
         ) : (
-          <Text style={{ color: c.textMuted, fontSize: fs.body }}>Preview not available</Text>
+          <View style={{ alignItems: "center", paddingHorizontal: spacing }}>
+            <Text style={{ color: c.textMuted, fontSize: fs.body, textAlign: "center" }}>
+              Preview not available
+            </Text>
+            {compileError && (
+              <Text style={{ color: c.danger, fontSize: fs.small, textAlign: "center", marginTop: spacing * 0.3 }}>
+                {compileError}
+              </Text>
+            )}
+          </View>
         )}
       </View>
 

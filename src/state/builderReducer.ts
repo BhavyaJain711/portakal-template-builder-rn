@@ -13,6 +13,7 @@ export type BuilderAction =
   | { type: "removeRow"; index: number }
   | { type: "moveRow"; from: number; to: number }
   | { type: "setRowHeight"; index: number; heightPercent: number }
+  | { type: "setRowScale"; index: number; textScale: number }
   | { type: "addCell"; rowIndex: number }
   | { type: "removeCell"; rowIndex: number; cellIndex: number }
   | { type: "moveCell"; rowIndex: number; from: number; to: number }
@@ -31,15 +32,15 @@ function clampPercent(n: number): number {
 export function defaultElement(type: string): TemplateElement {
   switch (type) {
     case "text":
-      return { type: "text", content: "Text", align: "left" };
+      return { type: "text", content: "Text", align: "left", font: "1" };
     case "barcode":
       return { type: "barcode", content: "123456789", symbology: "code128" };
     case "qrcode":
-      return { type: "qrcode", content: "https://example.com", ecc: "M" };
+      return { type: "qrcode", content: "https://example.com", ecc: "H" };
     case "line":
       return { type: "line", thickness: 2 };
     case "box":
-      return { type: "box", thickness: 2, radius: 0, child: { type: "text", content: "Box", align: "center" } };
+      return { type: "box", thickness: 2, radius: 0, child: { type: "text", content: "Box", align: "center", font: "1" } };
     case "image":
       return { type: "image", src: "16,16,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255" };
     default:
@@ -60,6 +61,7 @@ function rebalance(values: number[], target = 100): number[] {
 function emptyRow(): TemplateRow {
   return {
     heightPercent: 20,
+    textScale: 1,
     cells: [{ widthPercent: 100, element: { type: "text", content: "Text", align: "left" } }],
   };
 }
@@ -110,6 +112,14 @@ export function builderReducer(state: TemplateSchema, action: BuilderAction): Te
       const idx = Math.min(Math.max(0, action.index), rows.length - 1);
       const next = rows.map((r, i) =>
         i === idx ? { ...r, heightPercent: clampPercent(action.heightPercent) } : r,
+      );
+      return { ...state, rows: next };
+    }
+
+    case "setRowScale": {
+      const idx = Math.min(Math.max(0, action.index), rows.length - 1);
+      const next = rows.map((r, i) =>
+        i === idx ? { ...r, textScale: Math.min(3, Math.max(0.5, action.textScale)) } : r,
       );
       return { ...state, rows: next };
     }

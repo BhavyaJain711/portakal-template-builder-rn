@@ -105,6 +105,14 @@ const myTheme = resolveTheme({
 - **Portrait** (width < 700): preview on top, editor below.
 - **Landscape / tablet / web** (width ≥ 700): editor on the left, sticky preview on the right.
 
+## Rows & text scaling
+
+- Each row has a **Height** (`%`) and a **Scale** (`%`) field.
+- **Scale** (50–300%, default 100%) stretches that row's text horizontally only —
+  the row height (y-axis) and auto-computed font size stay fixed, like
+  BarTender's width scaling. It maps to `rows[].textScale` in the schema.
+- Dynamic (repeat) rows inherit the row's Scale on every expanded row.
+
 ## Example app
 
 A minimal standalone Expo app lives in [`examples/expo/`](./examples/expo). From that directory:

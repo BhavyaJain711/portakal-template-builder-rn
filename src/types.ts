@@ -42,7 +42,9 @@ export interface BuilderTheme {
   };
   spacing?: number;
   radius?: number;
-  fontSizes?: { small: number; body: number; title: number };
+  /** Type scale. `small` for labels/fields, `body` for content, `title` for
+   * panel headings, `display` for the builder header. */
+  fontSizes?: { small: number; body: number; title: number; display: number };
 }
 
 /** Props for the TemplateBuilder component. */

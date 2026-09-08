@@ -20,7 +20,7 @@ export function useThemeStyles(theme: BuilderTheme) {
   const c = theme.colors;
   const spacing = theme.spacing ?? 12;
   const radius = theme.radius ?? 8;
-  return { c, spacing, radius, fs: theme.fontSizes ?? { small: 12, body: 14, title: 17 } };
+  return { c, spacing, radius, fs: theme.fontSizes ?? { small: 13, body: 15, title: 18, display: 24 } };
 }
 
 /** A small pressable pill (e.g. element-type chips, align chips). */
@@ -41,6 +41,10 @@ export function Chip({
   return (
     <TouchableOpacity
       onPress={onPress}
+      accessibilityRole={active !== undefined ? "radio" : "button"}
+      accessibilityState={active !== undefined ? { selected: active, disabled: !onPress } : { disabled: !onPress }}
+      accessibilityLabel={label}
+      hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
       style={[
         {
           paddingHorizontal: spacing * 0.8,
@@ -68,6 +72,7 @@ export function IconButton({
   disabled,
   variant = "default",
   style,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
@@ -75,6 +80,8 @@ export function IconButton({
   disabled?: boolean;
   variant?: "default" | "danger";
   style?: StyleProp<ViewStyle>;
+  /** Accessible name. Required for a glyph-only button (↑, ✕, …). */
+  accessibilityLabel?: string;
 }) {
   const { c, spacing, radius } = useThemeStyles(theme);
   const bg = variant === "danger" ? c.danger : c.chipBg;
@@ -84,6 +91,9 @@ export function IconButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={disabled ? { disabled: true } : undefined}
+      hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
       style={[
         {
           width: 30,
@@ -157,6 +167,7 @@ export function Field({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={label}
         placeholderTextColor={c.textMuted}
         style={{
           color: c.text,
@@ -165,7 +176,7 @@ export function Field({
           borderRadius: radius,
           paddingHorizontal: spacing * 0.7,
           paddingVertical: spacing * 0.4,
-          fontSize: fs.small,
+          fontSize: 16,
           backgroundColor: c.background,
         }}
       />
@@ -225,9 +236,12 @@ export function NumberField({
       setText(fmt(value));
     }
   };
-  const btn = (char: string, delta: number) => (
+  const btn = (char: string, delta: number, name: string) => (
     <TouchableOpacity
       onPress={() => onChange(clamp((value || 0) + delta))}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ${name}`}
+      hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
       style={{ backgroundColor: c.chipBg, borderRadius: radius, paddingHorizontal: 10, paddingVertical: 4 }}
     >
       <Text style={{ color: c.text, fontSize: fs.body, fontWeight: "700" }}>{char}</Text>
@@ -236,16 +250,17 @@ export function NumberField({
   return (
     <View style={{ flexDirection: "row", alignItems: "center", marginVertical: spacing * 0.3 }}>
       <Text style={{ color: c.textMuted, fontSize: fs.small, width: 96, marginRight: spacing * 0.4 }}>{label}</Text>
-      {btn("−", -step)}
+      {btn("−", -step, "decrease")}
       <TextInput
         value={text}
         onChangeText={(raw) => commit(raw)}
         onBlur={handleBlur}
         keyboardType={allowDecimal ? "decimal-pad" : "number-pad"}
         selectTextOnFocus={false}
+        accessibilityLabel={label}
         style={{
           color: c.text,
-          fontSize: fs.body,
+          fontSize: 16,
           width: 64,
           textAlign: "center",
           backgroundColor: c.background,
@@ -256,7 +271,7 @@ export function NumberField({
           marginHorizontal: spacing * 0.3,
         }}
       />
-      {btn("+", step)}
+      {btn("+", step, "increase")}
       {suffix && <Text style={{ color: c.textMuted, fontSize: fs.small, marginLeft: spacing * 0.3 }}>{suffix}</Text>}
     </View>
   );
@@ -342,6 +357,11 @@ export function Collapsible({
     <View style={[{ backgroundColor: c.surface, borderRadius: radius, marginBottom: spacing, borderWidth: 1, borderColor: c.border, overflow: "hidden" }, style]}>
       <TouchableOpacity
         onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ expanded: open }}
+        accessibilityHint={open ? "Collapses this section" : "Expands this section"}
+        hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing, paddingVertical: spacing * 0.8 }}
       >
         <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6 }}>
@@ -359,7 +379,7 @@ export function Collapsible({
   );
 }
 
-/** A simple on/off toggle. */
+/** A simple on/off switch. */
 export function Toggle({
   label,
   value,
@@ -375,6 +395,10 @@ export function Toggle({
   return (
     <TouchableOpacity
       onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
       style={{ flexDirection: "row", alignItems: "center", marginVertical: spacing * 0.3 }}
     >
       <View
@@ -403,6 +427,86 @@ export function Toggle({
   );
 }
 
+/** A labeled dropdown. Opens a modal of options; the selected one is highlighted. */
+export function Select({
+  label,
+  value,
+  onChange,
+  options,
+  theme,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  theme: BuilderTheme;
+}) {
+  const { c, spacing, radius, fs } = useThemeStyles(theme);
+  const [open, setOpen] = useState(false);
+  const selected = options.find((o) => o.value === value);
+  return (
+    <View style={{ marginVertical: spacing * 0.3 }}>
+      <Text style={{ color: c.textMuted, fontSize: fs.small, marginBottom: spacing * 0.3 }}>{label}</Text>
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={`Selects ${label.toLowerCase()}; current value ${selected?.label ?? value}`}
+        hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          borderColor: c.border,
+          borderWidth: 1,
+          borderRadius: radius,
+          paddingHorizontal: spacing * 0.8,
+          paddingVertical: spacing * 0.5,
+          backgroundColor: c.background,
+        }}
+      >
+        <Text style={{ color: c.text, fontSize: fs.body }}>{selected?.label ?? value}</Text>
+        <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "700" }}>▾</Text>
+      </TouchableOpacity>
+      <RNModal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: c.modalOverlay, justifyContent: "center", padding: spacing * 2 }}>
+          <View style={{ backgroundColor: c.surface, borderRadius: radius, padding: spacing * 1.2, maxHeight: "80%" }}>
+            <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "800", textTransform: "uppercase", marginBottom: spacing * 0.6, letterSpacing: 0.6 }}>
+              {label}
+            </Text>
+            <ScrollView>
+              {options.map((o) => {
+                const active = o.value === value;
+                return (
+                  <TouchableOpacity
+                    key={o.value}
+                    onPress={() => {
+                      onChange(o.value);
+                      setOpen(false);
+                    }}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      paddingVertical: spacing * 0.5,
+                      paddingHorizontal: spacing * 0.3,
+                      borderRadius: radius,
+                      backgroundColor: active ? c.chipBg : "transparent",
+                    }}
+                  >
+                    <Text style={{ color: c.text, fontSize: fs.body, fontWeight: active ? "700" : "400" }}>{o.label}</Text>
+                    {active && <Text style={{ color: c.primary, fontSize: fs.body, fontWeight: "700" }}>✓</Text>}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </RNModal>
+    </View>
+  );
+}
+
 /** A themed modal wrapper. `fullScreen` fills the screen (large editors). */
 export function Modal({
   visible,
@@ -426,7 +530,7 @@ export function Modal({
         <View style={{ flex: 1, backgroundColor: c.background, padding: spacing * 1.5 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing }}>
             <Text style={{ color: c.text, fontSize: fs.title, fontWeight: "800" }}>{title}</Text>
-            <TouchableOpacity onPress={onClose} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
               <Text style={{ color: c.textMuted, fontSize: fs.title, fontWeight: "700" }}>✕</Text>
             </TouchableOpacity>
           </View>
@@ -437,7 +541,7 @@ export function Modal({
           <View style={{ backgroundColor: c.surface, borderRadius: radius, padding: spacing * 1.5, maxHeight: "80%" }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing }}>
               <Text style={{ color: c.text, fontSize: fs.title, fontWeight: "700" }}>{title}</Text>
-              <TouchableOpacity onPress={onClose}>
+              <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}>
                 <Text style={{ color: c.textMuted, fontSize: fs.title }}>✕</Text>
               </TouchableOpacity>
             </View>

@@ -6,4 +6,6 @@ dist/
 *.prn
 .packed/
 *.tgz
+.commandcode/
+
 

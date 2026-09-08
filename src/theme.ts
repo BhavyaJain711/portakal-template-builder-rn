@@ -38,7 +38,7 @@ function makeTheme(dark: boolean): BuilderTheme {
         },
     spacing: 12,
     radius: 8,
-    fontSizes: { small: 12, body: 14, title: 17 },
+    fontSizes: { small: 13, body: 15, title: 18, display: 24 },
   };
 }
 
@@ -56,6 +56,7 @@ export function resolveTheme(theme?: Partial<BuilderTheme>): BuilderTheme {
       small: theme?.fontSizes?.small ?? base.fontSizes!.small,
       body: theme?.fontSizes?.body ?? base.fontSizes!.body,
       title: theme?.fontSizes?.title ?? base.fontSizes!.title,
+      display: theme?.fontSizes?.display ?? base.fontSizes!.display,
     },
   };
   return merged;

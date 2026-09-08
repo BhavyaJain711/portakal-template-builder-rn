@@ -93,7 +93,7 @@ export function CellEditor({
     dispatch({ type: "patchElement", rowIndex, cellIndex, patch: p });
 
   return (
-    <View style={{ backgroundColor: c.background, borderRadius: radius, padding: spacing * 0.9, marginBottom: spacing * 0.6, borderWidth: 1, borderColor: c.border }}>
+    <View style={{ backgroundColor: c.background, borderRadius: radius, padding: spacing * 0.9, marginBottom: spacing * 0.5 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
           <Text style={{ color: c.primary, fontSize: fs.small, fontWeight: "800", marginRight: spacing * 0.4 }}>{meta.glyph}</Text>
@@ -108,9 +108,9 @@ export function CellEditor({
         </View>
         {editable && (
           <View style={{ flexDirection: "row" }}>
-            <IconButton label="↑" onPress={() => dispatch({ type: "moveCell", rowIndex, from: cellIndex, to: cellIndex - 1 })} theme={theme} disabled={cellIndex === 0} />
-            <IconButton label="↓" onPress={() => dispatch({ type: "moveCell", rowIndex, from: cellIndex, to: cellIndex + 1 })} theme={theme} disabled={cellIndex === cellCount - 1} />
-            <IconButton label="✕" onPress={() => dispatch({ type: "removeCell", rowIndex, cellIndex })} theme={theme} variant="danger" />
+            <IconButton label="↑" accessibilityLabel={`Move cell up (row ${rowIndex + 1}, cell ${cellIndex + 1})`} onPress={() => dispatch({ type: "moveCell", rowIndex, from: cellIndex, to: cellIndex - 1 })} theme={theme} disabled={cellIndex === 0} />
+            <IconButton label="↓" accessibilityLabel={`Move cell down (row ${rowIndex + 1}, cell ${cellIndex + 1})`} onPress={() => dispatch({ type: "moveCell", rowIndex, from: cellIndex, to: cellIndex + 1 })} theme={theme} disabled={cellIndex === cellCount - 1} />
+            <IconButton label="✕" accessibilityLabel={`Delete cell (row ${rowIndex + 1}, cell ${cellIndex + 1})`} onPress={() => dispatch({ type: "removeCell", rowIndex, cellIndex })} theme={theme} variant="danger" />
           </View>
         )}
       </View>
@@ -192,24 +192,38 @@ export function RowCard({
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flex: 1 }}>
           {editable ? (
-            <NumberField
-              label="Height"
-              value={row.heightPercent}
-              min={1}
-              max={100}
-              suffix="%"
-              onChange={(heightPercent) => dispatch({ type: "setRowHeight", index: rowIndex, heightPercent })}
-              theme={theme}
-            />
+            <>
+              <NumberField
+                label="Height"
+                value={row.heightPercent}
+                min={1}
+                max={100}
+                suffix="%"
+                onChange={(heightPercent) => dispatch({ type: "setRowHeight", index: rowIndex, heightPercent })}
+                theme={theme}
+              />
+              <NumberField
+                label="Scale"
+                value={row.textScale ?? 1}
+                min={0.5}
+                max={3}
+                step={0.1}
+                suffix="×"
+                onChange={(textScale) => dispatch({ type: "setRowScale", index: rowIndex, textScale })}
+                theme={theme}
+              />
+            </>
           ) : (
-            <Text style={{ color: c.text, fontSize: fs.body }}>Height: {row.heightPercent}%</Text>
+            <Text style={{ color: c.text, fontSize: fs.body }}>
+              Height: {row.heightPercent}% · Scale: {Math.round((row.textScale ?? 1) * 100)}%
+            </Text>
           )}
         </View>
         {editable && (
           <View style={{ flexDirection: "row" }}>
-            <IconButton label="↑" onPress={() => dispatch({ type: "moveRow", from: rowIndex, to: rowIndex - 1 })} theme={theme} disabled={rowIndex === 0} />
-            <IconButton label="↓" onPress={() => dispatch({ type: "moveRow", from: rowIndex, to: rowIndex + 1 })} theme={theme} disabled={rowIndex === rowCount - 1} />
-            <IconButton label="✕" onPress={() => dispatch({ type: "removeRow", index: rowIndex })} theme={theme} variant="danger" />
+            <IconButton label="↑" accessibilityLabel={`Move row up (row ${rowIndex + 1})`} onPress={() => dispatch({ type: "moveRow", from: rowIndex, to: rowIndex - 1 })} theme={theme} disabled={rowIndex === 0} />
+            <IconButton label="↓" accessibilityLabel={`Move row down (row ${rowIndex + 1})`} onPress={() => dispatch({ type: "moveRow", from: rowIndex, to: rowIndex + 1 })} theme={theme} disabled={rowIndex === rowCount - 1} />
+            <IconButton label="✕" accessibilityLabel={`Delete row (row ${rowIndex + 1})`} onPress={() => dispatch({ type: "removeRow", index: rowIndex })} theme={theme} variant="danger" />
           </View>
         )}
       </View>
@@ -241,6 +255,7 @@ export function RowCard({
               onChangeText={(repeat) => dispatch({ type: "setRepeat", index: rowIndex, repeat: repeat || undefined })}
               placeholder="type a list path, e.g. order.items (or pick above)"
               placeholderTextColor={c.textMuted}
+              accessibilityLabel="Repeat list path"
               style={{
                 color: c.text,
                 borderColor: c.border,
@@ -248,7 +263,7 @@ export function RowCard({
                 borderRadius: radius,
                 paddingHorizontal: spacing * 0.7,
                 paddingVertical: spacing * 0.4,
-                fontSize: fs.small,
+                fontSize: 16,
                 backgroundColor: c.background,
                 marginTop: spacing * 0.4,
               }}
@@ -301,6 +316,16 @@ export function RowList({
   listVars?: VariableSpec[];
 }) {
   const { c, spacing, fs } = useThemeStyles(theme);
+  if (schema.rows.length === 0) {
+    return (
+      <View style={{ paddingVertical: spacing * 2, alignItems: "center" }}>
+        <Text style={{ color: c.textMuted, fontSize: fs.body, textAlign: "center", marginBottom: spacing }}>
+          No rows yet. Add one to start building the label.
+        </Text>
+        {editable && <Button label="+ Add row" onPress={() => dispatch({ type: "addRow" })} theme={theme} variant="primary" />}
+      </View>
+    );
+  }
   return (
     <View>
       {editable && (

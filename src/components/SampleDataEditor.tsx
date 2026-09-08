@@ -78,7 +78,9 @@ export function SampleDataEditor({
             Preview data (JSON)
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            {!error && editable && <Text style={{ color: c.success, fontSize: fs.small, fontWeight: "700", marginRight: 6 }}>✓</Text>}
+            {!error && editable && (
+              <Text style={{ color: c.success, fontSize: fs.small, fontWeight: "700", marginRight: 6 }}>Valid</Text>
+            )}
             <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "700" }}>↗</Text>
           </View>
         </View>
@@ -108,13 +110,14 @@ export function SampleDataEditor({
             multiline
             autoCapitalize="none"
             autoCorrect={false}
+            accessibilityLabel="Preview JSON data"
             style={{
               color: c.text,
               borderColor: error ? c.danger : c.border,
               borderWidth: 1,
               borderRadius: radius,
               padding: spacing * 0.8,
-              fontSize: fs.small,
+              fontSize: 16,
               fontFamily: "monospace",
               backgroundColor: c.background,
               minHeight: 260,

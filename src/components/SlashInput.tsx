@@ -102,13 +102,17 @@ export function SlashInput({
             borderRadius: radius,
             paddingHorizontal: spacing * 0.8,
             paddingVertical: spacing * 0.6,
-            fontSize: fs.body,
+            fontSize: 16,
             minHeight: multiline ? 56 : 40,
             backgroundColor: c.background,
           }}
         />
         <TouchableOpacity
           onPress={() => setShowHelp(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Show available variables"
+          accessibilityHint="Opens a list of variables you can insert"
+          hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
           style={{ marginLeft: spacing * 0.5, paddingHorizontal: 6, paddingTop: multiline ? 2 : 8 }}
         >
           <Text style={{ color: c.primary, fontSize: fs.title, fontWeight: "700" }}>ⓘ</Text>
@@ -139,7 +143,7 @@ export function SlashInput({
                   style={{ paddingHorizontal: spacing, paddingVertical: spacing * 0.5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }}
                 >
                   <Text style={{ color: c.text, fontSize: fs.body, fontWeight: "600" }}>
-                    {item.label} <Text style={{ color: c.primary }}>{"{{" + shownKey + "}}"}</Text>
+                    {item.label} <Text style={{ color: c.primary, fontWeight: "700" }}>{"{{" + shownKey + "}}"}</Text>
                     {field && <Text style={{ color: c.textMuted, fontSize: fs.small }}>  (repeats over {field.list})</Text>}
                     {isStringList && <Text style={{ color: c.textMuted, fontSize: fs.small }}>  (each item is a value)</Text>}
                   </Text>

@@ -1,6 +1,6 @@
 {
   "name": "portakal-template-builder-rn",
-  "version": "0.0.21",
+  "version": "1.0.0",
   "description": "React Native template builder for portakal-template. Visual row/cell/element editor with slash-command variable autocomplete, live SVG preview, validation, and theming. Expo-first, works on iOS, Android, tablet, and web.",
   "keywords": [
     "printer",
@@ -17,29 +17,29 @@
     "preview"
   ],
   "license": "MIT",
-  "type": "module",
   "sideEffects": false,
   "files": [
     "dist"
   ],
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build && npm run typecheck && npm test"
   },
   "peerDependencies": {
-    "portakal-template": "^0.0.1",
+    "portakal-template": "^1.0.0",
     "react": ">=18",
     "react-native": ">=0.72",
     "react-native-svg": ">=14"
@@ -63,6 +63,7 @@
     "react": "18.2.0",
     "react-native": "^0.74.5",
     "react-native-svg": "^15.2.0",
+    "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.10"
   }

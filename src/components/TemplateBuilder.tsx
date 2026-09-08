@@ -51,7 +51,7 @@ export function TemplateBuilder({
   editablePanels,
 }: TemplateBuilderProps) {
   const resolvedTheme = useMemo(() => resolveTheme(theme), [theme]);
-  const { c, spacing } = useThemeStyles(resolvedTheme);
+  const { c, spacing, fs } = useThemeStyles(resolvedTheme);
   const [schemaState, setSchemaState] = useState<HistoryState<TemplateSchema>>(() => initialHistory(template));
   const schema = schemaState.present;
   const lastCommitAt = useRef<number | null>(null);
@@ -164,7 +164,7 @@ export function TemplateBuilder({
   const header = (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing * 0.6 }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text style={{ color: c.text, fontSize: 18, fontWeight: "800" }}>Label template</Text>
+        <Text style={{ color: c.text, fontSize: fs.display, fontWeight: "800" }}>Label template</Text>
         {showValidation && (
           validation.valid ? (
             <Text style={{ color: c.success, fontSize: 12, fontWeight: "700", marginLeft: spacing * 0.6 }}>✓ Valid</Text>
@@ -189,6 +189,10 @@ export function TemplateBuilder({
         <TouchableOpacity
           onPress={handleUndo}
           disabled={undoDisabled}
+          accessibilityRole="button"
+          accessibilityLabel="Undo"
+          accessibilityState={undoDisabled ? { disabled: true } : undefined}
+          hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
           style={{ marginLeft: spacing * 0.4, backgroundColor: c.chipBg, borderRadius: resolvedTheme.radius, paddingHorizontal: spacing * 0.8, paddingVertical: spacing * 0.4, opacity: undoDisabled ? 0.35 : 1 }}
         >
           <Text style={{ color: c.chipText, fontSize: 14, fontWeight: "700" }}>↶</Text>
@@ -196,6 +200,10 @@ export function TemplateBuilder({
         <TouchableOpacity
           onPress={handleRedo}
           disabled={redoDisabled}
+          accessibilityRole="button"
+          accessibilityLabel="Redo"
+          accessibilityState={redoDisabled ? { disabled: true } : undefined}
+          hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
           style={{ marginLeft: spacing * 0.3, backgroundColor: c.chipBg, borderRadius: resolvedTheme.radius, paddingHorizontal: spacing * 0.8, paddingVertical: spacing * 0.4, opacity: redoDisabled ? 0.35 : 1 }}
         >
           <Text style={{ color: c.chipText, fontSize: 14, fontWeight: "700" }}>↷</Text>

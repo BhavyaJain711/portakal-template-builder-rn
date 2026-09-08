@@ -51,4 +51,32 @@ describe("builder wiring", () => {
       expect.objectContaining({ message: '"{{order.id}}" is not an allowed variable' }),
     ]);
   });
+
+  it("compiles templates with custom fonts (0 to 8) and fontScale", () => {
+    const customFontTemplate: TemplateSchema = {
+      rows: [
+        {
+          heightPercent: 50,
+          cells: [
+            { widthPercent: 50, element: { type: "text", content: "Font 0", font: "0" } },
+            { widthPercent: 50, element: { type: "text", content: "Font 3", font: "3", fontScale: 2 } },
+          ],
+        },
+        {
+          heightPercent: 50,
+          cells: [
+            { widthPercent: 50, element: { type: "text", content: "Font 6 OCR", font: "6", fontScale: 1 } },
+            { widthPercent: 50, element: { type: "text", content: "Font 8", font: "8" } },
+          ],
+        },
+      ],
+    };
+
+    const validation = validateTemplate(customFontTemplate);
+    expect(validation.valid).toBe(true);
+
+    const result = compileTemplate(customFontTemplate, {}, { spec });
+    expect(result.tsc).toContain('TEXT');
+    expect(result.svg).toContain("<svg");
+  });
 });

@@ -33,6 +33,7 @@ function NumField({
           onChangeText={(t) => onChange(Number(t))}
           keyboardType="numeric"
           placeholder="—"
+          accessibilityLabel={label}
           placeholderTextColor={c.textMuted}
           style={{
             color: c.text,
@@ -41,7 +42,7 @@ function NumField({
             borderRadius: radius,
             paddingHorizontal: spacing * 0.7,
             paddingVertical: spacing * 0.4,
-            fontSize: fs.small,
+            fontSize: 16,
             backgroundColor: c.background,
           }}
         />
@@ -130,10 +131,24 @@ export function PrinterSpecEditor({
         </View>
       </View>
       <Text style={{ color: c.textMuted, fontSize: fs.small }}>
-        Tip: label size and DPI are supplied at print time — the template itself is device-agnostic.
+        Tip: label size and DPI are supplied at print time; the template itself is device-agnostic.
       </Text>
     </View>
   );
+
+  const marginObj: { top?: number; bottom?: number; left?: number; right?: number } =
+    typeof spec.margin === "number"
+      ? { top: spec.margin, bottom: spec.margin, left: spec.margin, right: spec.margin }
+      : (spec.margin ?? {});
+
+  const patchMargin = (edge: "top" | "bottom" | "left" | "right", val: number) => {
+    patch({
+      margin: {
+        ...marginObj,
+        [edge]: val,
+      },
+    });
+  };
 
   return (
     <Collapsible title="Printer" theme={theme} defaultOpen>
@@ -155,8 +170,46 @@ export function PrinterSpecEditor({
       />
       {size}
       <NumField label="DPI" value={spec.dpi} onChange={(dpi) => patch({ dpi })} theme={theme} editable={editable} />
-      <NumField label="Gap" value={spec.gap} onChange={(gap) => patch({ gap })} theme={theme} editable={editable} />
-      <NumField label="Margin" value={spec.margin} onChange={(margin) => patch({ margin })} theme={theme} editable={editable} />
+      <View style={{ flexDirection: "row" }}>
+        <View style={{ flex: 1, marginRight: spacing * 0.4 }}>
+          <NumField
+            label="Margin Top"
+            value={marginObj.top}
+            onChange={(top) => patchMargin("top", top)}
+            theme={theme}
+            editable={editable}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <NumField
+            label="Margin Bottom"
+            value={marginObj.bottom}
+            onChange={(bottom) => patchMargin("bottom", bottom)}
+            theme={theme}
+            editable={editable}
+          />
+        </View>
+      </View>
+      <View style={{ flexDirection: "row" }}>
+        <View style={{ flex: 1, marginRight: spacing * 0.4 }}>
+          <NumField
+            label="Margin Left"
+            value={marginObj.left}
+            onChange={(left) => patchMargin("left", left)}
+            theme={theme}
+            editable={editable}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <NumField
+            label="Margin Right"
+            value={marginObj.right}
+            onChange={(right) => patchMargin("right", right)}
+            theme={theme}
+            editable={editable}
+          />
+        </View>
+      </View>
       {misc}
     </Collapsible>
   );

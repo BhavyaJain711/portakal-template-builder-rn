@@ -54,6 +54,17 @@ describe("builderReducer", () => {
     expect(next.rows[0]!.heightPercent).toBe(100);
   });
 
+  it("setRowScale sets textScale and clamps to [0.5,3]", () => {
+    const next = builderReducer(base, { type: "setRowScale", index: 0, textScale: 2 });
+    expect(next.rows[0]!.textScale).toBe(2);
+    expect(next.rows[1]!.textScale).toBeUndefined();
+    // Clamps out-of-range values.
+    const over = builderReducer(base, { type: "setRowScale", index: 0, textScale: 5 });
+    expect(over.rows[0]!.textScale).toBe(3);
+    const under = builderReducer(base, { type: "setRowScale", index: 0, textScale: 0.1 });
+    expect(under.rows[0]!.textScale).toBe(0.5);
+  });
+
   it("addCell rebalances widths to sum 100", () => {
     const row2: TemplateSchema = {
       rows: [{ heightPercent: 100, cells: [
@@ -87,7 +98,7 @@ describe("builderReducer", () => {
       cellIndex: 0,
       element: { type: "qrcode", content: "https://example.com", ecc: "M" },
     });
-    expect(next.rows[0]!.cells[0]!.element).toEqual({ type: "qrcode", content: "https://example.com", ecc: "M" });
+    expect(next.rows[0]!.cells[0]!.element).toEqual({ type: "qrcode", content: "https://example.com", ecc: "H" });
   });
 
   it("patchElement merges into the element", () => {
