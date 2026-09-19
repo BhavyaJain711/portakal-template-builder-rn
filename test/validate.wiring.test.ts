@@ -39,7 +39,9 @@ describe("builder wiring", () => {
 
     const result = compileTemplate(orderTemplate, data, { spec });
     expect(result.svg).toContain("<svg");
-    expect(result.tsc).toContain("Acme Store");
+    // tsc is the binary wire stream; tscText is its display rendering.
+    expect(result.tsc).toBeInstanceOf(Uint8Array);
+    expect(result.tscText).toContain("Acme Store");
     expect(result.zpl).toContain("^XA");
   });
 
@@ -76,7 +78,7 @@ describe("builder wiring", () => {
     expect(validation.valid).toBe(true);
 
     const result = compileTemplate(customFontTemplate, {}, { spec });
-    expect(result.tsc).toContain('TEXT');
+    expect(result.tscText).toContain("TEXT");
     expect(result.svg).toContain("<svg");
   });
 });

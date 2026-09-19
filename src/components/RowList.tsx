@@ -6,66 +6,18 @@
  */
 
 import { Text, TextInput, View } from "react-native";
-import type { TemplateCell, TemplateElement, TemplateRow, TemplateSchema } from "portakal-template";
+import { toDots } from "portakal-template";
+import type { PrintSpec, TemplateCell, TemplateElement, TemplateRow, TemplateSchema } from "portakal-template";
 import type { BuilderTheme, VariableSpec } from "../types.js";
 import type { BuilderAction } from "../state/builderReducer.js";
 import { Button, Chip, Divider, IconButton, NumberField, Section, TextBtn, useThemeStyles } from "./ui/primitives.js";
-import {
-  BarCodeElementEditor,
-  BoxElementEditor,
-  ImageElementEditor,
-  LineElementEditor,
-  QrCodeElementEditor,
-  TextElementEditor,
-  type RepeatCtx,
-} from "./editors/ElementEditors.js";
-
-const ELEMENT_TYPES = ["text", "barcode", "qrcode", "line", "box", "image", "space"] as const;
-
-/** A readable name + glyph for each element type. */
-const TYPE_META: Record<string, { label: string; glyph: string }> = {
-  text: { label: "Text", glyph: "T" },
-  barcode: { label: "Barcode", glyph: "▌▌" },
-  qrcode: { label: "QR", glyph: "▦" },
-  line: { label: "Line", glyph: "—" },
-  box: { label: "Box", glyph: "▢" },
-  image: { label: "Image", glyph: "🖼" },
-  space: { label: "Space", glyph: "·" },
-};
-
-function ElementEditor({
-  element,
-  onPatch,
-  variables,
-  theme,
-  repeatCtx,
-}: {
-  element: TemplateElement;
-  onPatch: (p: Partial<TemplateElement>) => void;
-  variables: VariableSpec[];
-  theme: BuilderTheme;
-  repeatCtx?: RepeatCtx;
-}) {
-  switch (element.type) {
-    case "text":
-      return <TextElementEditor element={element} onPatch={onPatch} variables={variables} theme={theme} repeatCtx={repeatCtx} />;
-    case "barcode":
-      return <BarCodeElementEditor element={element} onPatch={onPatch} variables={variables} theme={theme} repeatCtx={repeatCtx} />;
-    case "qrcode":
-      return <QrCodeElementEditor element={element} onPatch={onPatch} variables={variables} theme={theme} repeatCtx={repeatCtx} />;
-    case "line":
-      return <LineElementEditor element={element} onPatch={onPatch} theme={theme} />;
-    case "box":
-      return <BoxElementEditor element={element} onPatch={onPatch} variables={variables} theme={theme} repeatCtx={repeatCtx} />;
-    case "image":
-      return <ImageElementEditor element={element} onPatch={onPatch} theme={theme} />;
-    default:
-      return <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSizes?.small }}>Empty space</Text>;
-  }
-}
+import { ElementEditor, type RepeatCtx } from "./editors/ElementEditors.js";
+import { ELEMENT_TYPES, TYPE_META } from "./elementMeta.js";
 
 export function CellEditor({
   cell,
+  targetWidthDots,
+  targetHeightDots,
   rowIndex,
   cellIndex,
   cellCount,
@@ -76,6 +28,9 @@ export function CellEditor({
   repeatCtx,
 }: {
   cell: TemplateCell;
+  /** Cell box in printer dots — an image is rasterized to fit it. */
+  targetWidthDots: number;
+  targetHeightDots: number;
   rowIndex: number;
   cellIndex: number;
   cellCount: number;
@@ -144,7 +99,7 @@ export function CellEditor({
       )}
 
       <View style={{ marginTop: spacing * 0.6 }}>
-        <ElementEditor element={el} onPatch={patch} variables={variables} theme={theme} repeatCtx={repeatCtx} />
+        <ElementEditor element={el} onPatch={patch} variables={variables} theme={theme} repeatCtx={repeatCtx} targetWidthDots={targetWidthDots} targetHeightDots={targetHeightDots} path={`Row ${rowIndex + 1} · Cell ${cellIndex + 1}`} />
       </View>
     </View>
   );
@@ -152,6 +107,7 @@ export function CellEditor({
 
 export function RowCard({
   row,
+  spec,
   rowIndex,
   rowCount,
   dispatch,
@@ -161,6 +117,7 @@ export function RowCard({
   listVars = [],
 }: {
   row: TemplateRow;
+  spec: PrintSpec;
   rowIndex: number;
   rowCount: number;
   dispatch: (a: BuilderAction) => void;
@@ -171,6 +128,14 @@ export function RowCard({
 }) {
   const { c, spacing, radius, fs } = useThemeStyles(theme);
   const isRepeat = !!row.repeat;
+  // Label dimensions in dots — a cell's box (used to fit images) is its width
+  // share × the row's height share of these.
+  const unit = spec.unit ?? "mm";
+  const dpi = spec.dpi ?? 203;
+  const labelWidthDots =
+    Number.isFinite(spec.width) && spec.width > 0 ? toDots(spec.width, unit, dpi) : 0;
+  const labelHeightDots =
+    Number.isFinite(spec.height) && spec.height > 0 ? toDots(spec.height, unit, dpi) : 0;
   // Autocomplete context: list-field variables insert {{field}} and auto-set
   // this row's repeat list; string-array lists insert {{this}}.
   const repeatCtx: RepeatCtx = {
@@ -278,20 +243,26 @@ export function RowCard({
       )}
 
       <View style={{ marginTop: spacing * 0.6 }}>
-        {row.cells.map((cell, cellIndex) => (
-          <CellEditor
-            key={cellIndex}
-            cell={cell}
-            rowIndex={rowIndex}
-            cellIndex={cellIndex}
-            cellCount={row.cells.length}
-            dispatch={dispatch}
-            variables={variables}
-            theme={theme}
-            editable={editable}
-            repeatCtx={repeatCtx}
-          />
-        ))}
+        {row.cells.map((cell, cellIndex) => {
+          const targetWidthDots = Math.max(8, Math.round((labelWidthDots * cell.widthPercent) / 100));
+          const targetHeightDots = Math.max(8, Math.round((labelHeightDots * row.heightPercent) / 100));
+          return (
+            <CellEditor
+              key={cellIndex}
+              cell={cell}
+              targetWidthDots={targetWidthDots}
+              targetHeightDots={targetHeightDots}
+              rowIndex={rowIndex}
+              cellIndex={cellIndex}
+              cellCount={row.cells.length}
+              dispatch={dispatch}
+              variables={variables}
+              theme={theme}
+              editable={editable}
+              repeatCtx={repeatCtx}
+            />
+          );
+        })}
       </View>
       {editable && (
         <TextBtn label="+ Add cell" onPress={() => dispatch({ type: "addCell", rowIndex })} theme={theme} />
@@ -302,6 +273,7 @@ export function RowCard({
 
 export function RowList({
   schema,
+  spec,
   dispatch,
   variables,
   theme,
@@ -309,6 +281,7 @@ export function RowList({
   listVars = [],
 }: {
   schema: TemplateSchema;
+  spec: PrintSpec;
   dispatch: (a: BuilderAction) => void;
   variables: VariableSpec[];
   theme: BuilderTheme;
@@ -332,7 +305,7 @@ export function RowList({
         <Text style={{ color: c.text, fontSize: fs.title, fontWeight: "800", marginBottom: spacing * 0.6 }}>Rows</Text>
       )}
       {schema.rows.map((row, i) => (
-        <RowCard key={i} row={row} rowIndex={i} rowCount={schema.rows.length} dispatch={dispatch} variables={variables} theme={theme} editable={editable} listVars={listVars} />
+        <RowCard key={i} row={row} spec={spec} rowIndex={i} rowCount={schema.rows.length} dispatch={dispatch} variables={variables} theme={theme} editable={editable} listVars={listVars} />
       ))}
       {editable && (
         <Button label="+ Add row" onPress={() => dispatch({ type: "addRow" })} theme={theme} variant="primary" />

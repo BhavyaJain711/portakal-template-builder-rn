@@ -79,6 +79,27 @@ In any text field (text, barcode, QR content):
 - Tap a suggestion to insert `{{key}}` in place of the token.
 - The **ⓘ** button beside each field opens the help modal listing every variable with its key, label, description, and sample.
 
+## Images
+
+The `image` element has a built-in picker: choose a photo from the device
+library and the builder resizes it to the cell's width, converts it to a 1-bit
+bitmap (with a live monochrome preview), and writes the descriptor into the
+template. Width, dither algorithm, threshold, and invert are all editable, and
+there's an "Edit descriptor manually" escape hatch.
+
+Picking is powered by two optional Expo modules — install them in your app (they
+are not required unless you use images):
+
+```sh
+npx expo install expo-image-picker expo-image-manipulator
+```
+
+`expo-image-picker` also needs its config plugin for the photos permission:
+
+```json
+{ "expo": { "plugins": ["expo-image-picker"] } }
+```
+
 ## Validation
 
 Every change is validated against the allowed variables and template structure using `validateTemplate` from portakal-template. Errors show as a banner above the preview. You can reuse the same validator server-side:

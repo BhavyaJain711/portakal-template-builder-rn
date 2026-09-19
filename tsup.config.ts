@@ -11,8 +11,12 @@ export default defineConfig({
     "react",
     "react-native",
     "react-native-svg",
+    "react-native-view-shot",
     "react-native-web",
+    "portakal-lite",
     "portakal-template",
+    "expo-image-picker",
+    "expo-image-manipulator",
   ],
   outExtension({ format }) {
     return { js: format === "cjs" ? ".cjs" : ".mjs" };

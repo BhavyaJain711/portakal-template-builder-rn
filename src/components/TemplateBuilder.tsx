@@ -8,8 +8,8 @@
  * web (width ≥ 700) → two-pane with a sticky preview on the right.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { validateTemplate } from "portakal-template";
 import type { PrintSpec, TemplateSchema } from "portakal-template";
 import type { TemplateBuilderProps } from "../types.js";
@@ -61,6 +61,22 @@ export function TemplateBuilder({
   const { width } = useWindowDimensions();
   const isWide = width >= 700;
   const firstRender = useRef(true);
+
+  // SVG capture is native-only, and importing the host pulls in
+  // react-native-view-shot (which drags html2canvas into a web bundle), so load
+  // it lazily and only off the web. The host stays off-screen and idle until an
+  // SVG is actually rendered.
+  const [SvgHost, setSvgHost] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    let alive = true;
+    void import("../image/svgNative.js").then((mod) => {
+      if (alive) setSvgHost(() => mod.SvgCaptureHost);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Options: visibility defaults true; editability defaults to `editable`.
   //
@@ -215,7 +231,7 @@ export function TemplateBuilder({
   const editorPane = (
     <>
       {showRowsPanel && (
-        <RowList schema={schema} dispatch={dispatch} variables={variables} theme={resolvedTheme} editable={editableRows} listVars={listVars} />
+        <RowList schema={schema} spec={specState} dispatch={dispatch} variables={variables} theme={resolvedTheme} editable={editableRows} listVars={listVars} />
       )}
       {showDataPanel && <SampleDataEditor sampleData={previewData} onChange={setSampleState} theme={resolvedTheme} editable={editableData} />}
       {showPrinterPanel && <PrinterSpecEditor spec={specState} onChange={setSpecState} theme={resolvedTheme} editable={editablePrinter} />}
@@ -238,6 +254,7 @@ export function TemplateBuilder({
 
   return (
     <View style={[styles.root, { backgroundColor: resolvedTheme.colors.background }]}>
+      {SvgHost && <SvgHost />}
       {isWide ? (
         <View style={styles.twoPane}>
           <ScrollView style={styles.editorPane} contentContainerStyle={{ padding: spacing }}>

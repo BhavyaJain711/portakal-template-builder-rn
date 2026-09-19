@@ -63,8 +63,13 @@ export interface TemplateBuilderProps {
   onSave?: (schema: TemplateSchema) => void | Promise<void>;
   /** Override the sample data used for the preview (default: built from variables). */
   sampleData?: Record<string, unknown>;
-  /** Called with the compiled result after each preview render. */
-  onPreview?: (result: { tsc: string; zpl: string; svg: string }) => void;
+  /**
+   * Called with the compiled result after each preview render. `tsc` is the
+   * BINARY wire stream to send to the printer (it contains raw BITMAP pixels —
+   * do not decode it as text); `tscText` is a display rendering of it, safe to
+   * show in the UI. The builder never connects to a printer: sending is yours.
+   */
+  onPreview?: (result: { tsc: Uint8Array; tscText: string; zpl: string; svg: string }) => void;
   /** Show the collapsible compiled TSC/ZPL panel. */
   showCode?: boolean;
   /**

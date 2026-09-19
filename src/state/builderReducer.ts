@@ -28,6 +28,13 @@ function clampPercent(n: number): number {
   return Math.max(1, Math.min(100, Math.round(n)));
 }
 
+/**
+ * Placeholder for a fresh image element: a 16×16 descriptor of horizontal
+ * bars (bytesPerRow 2 × 16 rows = 32 bytes), so the element is valid — and the
+ * preview renders — before the user picks a photo.
+ */
+const PLACEHOLDER_IMAGE = `16,16,${Array.from({ length: 8 }, () => "255,255,0,0").join(",")}`;
+
 /** A fully-formed default element for each type — editors/preview never see partials. */
 export function defaultElement(type: string): TemplateElement {
   switch (type) {
@@ -42,7 +49,13 @@ export function defaultElement(type: string): TemplateElement {
     case "box":
       return { type: "box", thickness: 2, radius: 0, child: { type: "text", content: "Box", align: "center", font: "1" } };
     case "image":
-      return { type: "image", src: "16,16,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255,0,0,255" };
+      return { type: "image", src: PLACEHOLDER_IMAGE };
+    case "column":
+      // A single valid item; the editor's "+ Add item" grows the stack.
+      return {
+        type: "column",
+        items: [{ heightPercent: 100, element: { type: "text", content: "Text", align: "left", font: "1" } }],
+      };
     default:
       return { type: "space" };
   }

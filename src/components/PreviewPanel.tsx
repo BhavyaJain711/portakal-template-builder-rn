@@ -3,6 +3,11 @@
  * printer spec, rendered with react-native-svg's SvgXml (the exact SVG string
  * from compileTemplate, so preview and printed output share the same resolved
  * layout). Shows validation errors and an optional compiled TSC/ZPL view.
+ *
+ * The compiled TSC result is binary (a BITMAP payload is raw pixels), so the
+ * code view renders `tscText` — the display form — never the bytes themselves.
+ * This component only produces the result; connecting to a printer is the
+ * host app's job.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -34,10 +39,10 @@ export function PreviewPanel({
   showCode?: boolean;
   showValidation?: boolean;
   manualPreview?: boolean;
-  onPreview?: (result: { tsc: string; zpl: string; svg: string }) => void;
+  onPreview?: (result: { tsc: Uint8Array; tscText: string; zpl: string; svg: string }) => void;
 }) {
   const { c, spacing, radius, fs } = useThemeStyles(theme);
-  const [compiled, setCompiled] = useState<{ tsc: string; zpl: string; svg: string } | null>(null);
+  const [compiled, setCompiled] = useState<{ tsc: Uint8Array; tscText: string; zpl: string; svg: string } | null>(null);
   const [compileError, setCompileError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [showCodePanel, setShowCodePanel] = useState(false);
@@ -46,8 +51,8 @@ export function PreviewPanel({
   const renderPreview = () => {
     try {
       const result = compileTemplate(schema, sampleData, { spec });
-      setCompiled({ tsc: result.tsc, zpl: result.zpl, svg: result.svg });
-      onPreview?.({ tsc: result.tsc, zpl: result.zpl, svg: result.svg });
+      setCompiled({ tsc: result.tsc, tscText: result.tscText, zpl: result.zpl, svg: result.svg });
+      onPreview?.({ tsc: result.tsc, tscText: result.tscText, zpl: result.zpl, svg: result.svg });
       setCompileError(null);
       setStale(false);
     } catch (err) {
@@ -183,7 +188,7 @@ export function PreviewPanel({
           </TouchableOpacity>
           {showCodePanel && compiled && (
             <ScrollView nestedScrollEnabled style={{ maxHeight: 220, marginTop: spacing * 0.6, backgroundColor: c.background, borderRadius: radius, padding: spacing * 0.7 }}>
-              <Text style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.tsc}</Text>
+              <Text style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.tscText}</Text>
               <View style={{ height: spacing }} />
               <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "700" }}>ZPL II</Text>
               <Text style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.zpl}</Text>

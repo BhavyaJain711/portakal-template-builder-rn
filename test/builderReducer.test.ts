@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { builderReducer } from "../src/state/builderReducer.js";
+import { builderReducer, defaultElement } from "../src/state/builderReducer.js";
 import type { TemplateElement, TemplateSchema } from "portakal-template";
 
 const base: TemplateSchema = {
@@ -148,5 +148,28 @@ describe("builderReducer", () => {
     expect(typeof el.content).toBe("string");
     expect(el.content.length).toBeGreaterThan(0);
     expect(el.symbology).toBe("code128");
+  });
+
+  it("setElementType produces a complete column element", () => {
+    const next = builderReducer(base, { type: "setElementType", rowIndex: 0, cellIndex: 0, element: { type: "column" } as TemplateElement });
+    const el = next.rows[0]!.cells[0]!.element as Extract<TemplateElement, { type: "column" }>;
+    expect(el.items.length).toBeGreaterThan(0);
+    expect(el.items.reduce((acc, i) => acc + i.heightPercent, 0)).toBeCloseTo(100, 5);
+  });
+
+  it("patchElement replaces column items (how the column editor writes)", () => {
+    const state: TemplateSchema = {
+      rows: [{ heightPercent: 100, cells: [{ widthPercent: 100, element: defaultElement("column") }] }],
+    };
+    const items: Extract<TemplateElement, { type: "column" }>["items"] = [
+      { heightPercent: 70, element: { type: "barcode", content: "123" } },
+      { heightPercent: 30, element: { type: "text", content: "Line" } },
+    ];
+    const next = builderReducer(state, { type: "patchElement", rowIndex: 0, cellIndex: 0, patch: { items } });
+    const el = next.rows[0]!.cells[0]!.element as Extract<TemplateElement, { type: "column" }>;
+    expect(el.items).toHaveLength(2);
+    expect(el.items[0]!.heightPercent).toBe(70);
+    expect(el.items[0]!.element).toMatchObject({ type: "barcode", content: "123" });
+    expect(el.items[1]!.element).toMatchObject({ content: "Line" });
   });
 });
