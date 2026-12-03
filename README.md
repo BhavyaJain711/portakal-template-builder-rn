@@ -7,6 +7,8 @@ Your app's end users assemble label templates visually — rows, cells, and elem
 - **Expo-first**, works on iOS, Android, tablet, and web (react-native-web)
 - Native components only — `TouchableOpacity`, `TextInput`, `ScrollView`, `Modal`, `FlatList`
 - Live `react-native-svg` preview of the exact `compileTemplate().svg` string — preview and printed output share the same resolved layout and can't drift
+- **Label or receipt preview** — toggle between the TSC label layout and the ESC/POS receipt layout
+- Barcode/QR elements expose a **native vs raster** toggle (stored on the element as `render`)
 - Responsive: portrait stacks (editor above, preview below); landscape/tablet/web goes two-pane with a sticky preview
 - Theming via a simple colors/spacing/typography object; `defaultTheme` + `darkTheme` included
 
@@ -57,8 +59,8 @@ export function LabelTemplateScreen() {
 | `theme?` | `BuilderTheme` | Colors/spacing/typography (default `defaultTheme`). |
 | `onChange?` | `(schema) => void` | Called with the current draft after every mutation. |
 | `sampleData?` | `Record<string, unknown>` | Override the preview data (default: built from variable `sample`s). |
-| `onPreview?` | `({ tsc, zpl, svg }) => void` | Called after each debounced preview render. |
-| `showCode?` | `boolean` | Show the collapsible compiled TSC/ZPL panel. |
+| `onPreview?` | `({ tsc, tscText, zpl, escpos, escposText, escposEscape, svg, svgEscpos }) => void` | Called after each debounced preview render. `tsc`/`escpos` are binary wire streams; the `*Text` fields are display renderings; `escposEscape` is the lossless `\x1B\x40…` form. |
+| `showCode?` | `boolean` | Show the collapsible compiled TSC / ZPL / ESC-POS panel. |
 | `editable?` | `boolean` | Allow editing (default `true`; `false` renders a read-only view). |
 
 ### `VariableSpec`
@@ -149,7 +151,7 @@ It renders the builder with the order-label template, a light/dark toggle, and a
 ## How it works
 
 - **State**: a pure reducer (`src/state/builderReducer.ts`) keeps percent sums sane — adding a row divides all heights proportionally; adding a cell rebalances widths to sum 100.
-- **Preview**: `compileTemplate(template, sampleData, { spec })` runs debounced (~200 ms) and renders `result.svg` via `SvgXml`. The compiled TSC/ZPL panel shows the exact strings the printer receives.
+- **Preview**: `compileTemplate(template, sampleData, { spec })` runs debounced (~200 ms) and renders `result.svg` (or `result.svgEscpos` in receipt mode) via `SvgXml`. The compiled TSC / ZPL / ESC-POS panel shows the output the printer receives.
 - **Autocomplete**: a pure tokenizer (`src/state/slash.ts`) detects the slash token at the caret and produces insertion replacements.
 
 ## License

@@ -16,7 +16,7 @@ import { SvgXml } from "react-native-svg";
 import { compileTemplate } from "portakal-template";
 import type { PrintSpec, TemplateSchema } from "portakal-template";
 import type { BuilderTheme } from "../types.js";
-import { useThemeStyles } from "./ui/primitives.js";
+import { useThemeStyles, Chip } from "./ui/primitives.js";
 
 const DEBOUNCE_MS = 200;
 
@@ -39,20 +39,60 @@ export function PreviewPanel({
   showCode?: boolean;
   showValidation?: boolean;
   manualPreview?: boolean;
-  onPreview?: (result: { tsc: Uint8Array; tscText: string; zpl: string; svg: string }) => void;
+  onPreview?: (result: {
+    tsc: Uint8Array;
+    tscText: string;
+    zpl: string;
+    escpos: Uint8Array;
+    escposText: string;
+    escposEscape: string;
+    svg: string;
+    svgEscpos: string;
+  }) => void;
 }) {
   const { c, spacing, radius, fs } = useThemeStyles(theme);
-  const [compiled, setCompiled] = useState<{ tsc: Uint8Array; tscText: string; zpl: string; svg: string } | null>(null);
+  const [compiled, setCompiled] = useState<{
+    tsc: Uint8Array;
+    tscText: string;
+    zpl: string;
+    escpos: Uint8Array;
+    escposText: string;
+    escposEscape: string;
+    svg: string;
+    svgEscpos: string;
+  } | null>(null);
   const [compileError, setCompileError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [showCodePanel, setShowCodePanel] = useState(false);
+  // Which dialect's preview is shown: the label (TSC) or the receipt (ESC/POS).
+  const [previewMode, setPreviewMode] = useState<"label" | "receipt">("label");
+  // ESC/POS code view: human-readable tokens, or the exact escaped byte string.
+  const [escposView, setEscposView] = useState<"display" | "escaped">("escaped");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const renderPreview = () => {
     try {
       const result = compileTemplate(schema, sampleData, { spec });
-      setCompiled({ tsc: result.tsc, tscText: result.tscText, zpl: result.zpl, svg: result.svg });
-      onPreview?.({ tsc: result.tsc, tscText: result.tscText, zpl: result.zpl, svg: result.svg });
+      setCompiled({
+        tsc: result.tsc,
+        tscText: result.tscText,
+        zpl: result.zpl,
+        escpos: result.escpos,
+        escposText: result.escposText,
+        escposEscape: result.escposEscape,
+        svg: result.svg,
+        svgEscpos: result.svgEscpos,
+      });
+      onPreview?.({
+        tsc: result.tsc,
+        tscText: result.tscText,
+        zpl: result.zpl,
+        escpos: result.escpos,
+        escposText: result.escposText,
+        escposEscape: result.escposEscape,
+        svg: result.svg,
+        svgEscpos: result.svgEscpos,
+      });
       setCompileError(null);
       setStale(false);
     } catch (err) {
@@ -81,11 +121,13 @@ export function PreviewPanel({
 
   const needsCompile = manualPreview && (compiled === null || stale);
 
+  const activeSvg = previewMode === "receipt" ? compiled?.svgEscpos : compiled?.svg;
+
   // Compute aspect ratio from SVG viewBox or printer spec to give the preview container
   // deterministic layout bounds, preventing infinite layout loops on mobile inside ScrollView.
   const aspectRatio = useMemo(() => {
-    if (compiled?.svg) {
-      const match = compiled.svg.match(/viewBox=["']\d+\s+\d+\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)["']/);
+    if (activeSvg) {
+      const match = activeSvg.match(/viewBox=["']\d+\s+\d+\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)["']/);
       if (match && match[1] && match[2]) {
         const w = parseFloat(match[1]);
         const h = parseFloat(match[2]);
@@ -96,7 +138,7 @@ export function PreviewPanel({
       return spec.width / spec.height;
     }
     return 1.5;
-  }, [compiled?.svg, spec.width, spec.height]);
+  }, [activeSvg, spec.width, spec.height]);
 
   return (
     <View style={{ backgroundColor: c.surface, borderRadius: radius, padding: spacing, marginBottom: spacing, borderWidth: 1, borderColor: c.border }}>
@@ -146,7 +188,7 @@ export function PreviewPanel({
         }}
       >
         {compiled ? (
-          <SvgXml xml={compiled.svg} width="100%" height="100%" />
+          <SvgXml xml={activeSvg ?? compiled.svg} width="100%" height="100%" />
         ) : (
           <View style={{ alignItems: "center", paddingHorizontal: spacing }}>
             <Text style={{ color: c.textMuted, fontSize: fs.body, textAlign: "center" }}>
@@ -160,6 +202,20 @@ export function PreviewPanel({
           </View>
         )}
       </View>
+
+      {compiled && (
+        <View style={{ flexDirection: "row", marginTop: spacing * 0.6, justifyContent: "center" }}>
+          {(["label", "receipt"] as const).map((mode) => (
+            <Chip
+              key={mode}
+              label={mode === "label" ? "Label (TSC)" : "Receipt (ESC/POS)"}
+              active={previewMode === mode}
+              onPress={() => setPreviewMode(mode)}
+              theme={theme}
+            />
+          ))}
+        </View>
+      )}
 
       {manualPreview && (
         <TouchableOpacity
@@ -183,15 +239,46 @@ export function PreviewPanel({
         <>
           <TouchableOpacity onPress={() => setShowCodePanel((v) => !v)} style={{ marginTop: spacing * 0.8 }}>
             <Text style={{ color: c.primary, fontSize: fs.small, fontWeight: "700" }}>
-              {showCodePanel ? "Hide" : "Show"} compiled TSC / ZPL
+              {showCodePanel ? "Hide" : "Show"} compiled TSC / ZPL / ESC-POS
             </Text>
           </TouchableOpacity>
           {showCodePanel && compiled && (
             <ScrollView nestedScrollEnabled style={{ maxHeight: 220, marginTop: spacing * 0.6, backgroundColor: c.background, borderRadius: radius, padding: spacing * 0.7 }}>
-              <Text style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.tscText}</Text>
+              <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "700" }}>TSC / TSPL2</Text>
+              <Text selectable style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.tscText}</Text>
               <View style={{ height: spacing }} />
               <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "700" }}>ZPL II</Text>
-              <Text style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.zpl}</Text>
+              <Text selectable style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.zpl}</Text>
+              <View style={{ height: spacing }} />
+              <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}>
+                <Text style={{ color: c.textMuted, fontSize: fs.small, fontWeight: "700", marginRight: spacing * 0.5 }}>
+                  ESC/POS
+                </Text>
+                <Chip
+                  label="display"
+                  active={escposView === "display"}
+                  onPress={() => setEscposView("display")}
+                  theme={theme}
+                />
+                <Chip
+                  label="escaped"
+                  active={escposView === "escaped"}
+                  onPress={() => setEscposView("escaped")}
+                  theme={theme}
+                />
+              </View>
+              {escposView === "display" ? (
+                <Text selectable style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>{compiled.escposText}</Text>
+              ) : (
+                <>
+                  <Text selectable style={{ color: c.text, fontSize: fs.small, fontFamily: "monospace" }}>
+                    {compiled.escposEscape}
+                  </Text>
+                  <Text style={{ color: c.textMuted, fontSize: fs.small, marginTop: spacing * 0.4 }}>
+                    Exact bytes. Reproduce with: printf '%b' '&lt;paste&gt;' &gt; receipt.bin
+                  </Text>
+                </>
+              )}
             </ScrollView>
           )}
         </>

@@ -64,12 +64,24 @@ export interface TemplateBuilderProps {
   /** Override the sample data used for the preview (default: built from variables). */
   sampleData?: Record<string, unknown>;
   /**
-   * Called with the compiled result after each preview render. `tsc` is the
-   * BINARY wire stream to send to the printer (it contains raw BITMAP pixels —
-   * do not decode it as text); `tscText` is a display rendering of it, safe to
-   * show in the UI. The builder never connects to a printer: sending is yours.
+   * Called with the compiled result after each preview render. `tsc` and
+   * `escpos` are BINARY wire streams to send to the printer (they contain raw
+   * bitmap pixels — do not decode them as text); `tscText` and `escposText`
+   * are display renderings, safe to show in the UI. `escposEscape` is the
+   * lossless C-style escaped form (`\x1B\x40…`) — reproduce it with
+   * `printf '%b'`, or decode it with `fromEscapeString`. The builder never
+   * connects to a printer: sending is yours.
    */
-  onPreview?: (result: { tsc: Uint8Array; tscText: string; zpl: string; svg: string }) => void;
+  onPreview?: (result: {
+    tsc: Uint8Array;
+    tscText: string;
+    zpl: string;
+    escpos: Uint8Array;
+    escposText: string;
+    escposEscape: string;
+    svg: string;
+    svgEscpos: string;
+  }) => void;
   /** Show the collapsible compiled TSC/ZPL panel. */
   showCode?: boolean;
   /**

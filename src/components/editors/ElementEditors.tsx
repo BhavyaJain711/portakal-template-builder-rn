@@ -154,6 +154,23 @@ export function BarCodeElementEditor({
       <View style={{ marginTop: spacing * 0.4 }}>
         <Toggle label="Show readable text" value={element.showText !== false} onChange={(showText) => onPatch({ showText })} theme={theme} />
       </View>
+      <Text style={{ color: c.textMuted, fontSize: fs.small, marginTop: spacing * 0.5 }}>
+        Render
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: spacing * 0.3 }}>
+        {(["native", "raster"] as const).map((render) => (
+          <Chip
+            key={render}
+            label={render}
+            active={(element.render ?? "native") === render}
+            onPress={() => onPatch({ render })}
+            theme={theme}
+          />
+        ))}
+      </View>
+      <Text style={{ color: c.textMuted, fontSize: fs.small, marginTop: spacing * 0.2 }}>
+        Native uses the printer encoder; raster works on every printer.
+      </Text>
     </View>
   );
 }
@@ -204,6 +221,20 @@ export function QrCodeElementEditor({
       </View>
       <View style={{ marginTop: spacing * 0.4 }}>
         <Toggle label="Show readable text" value={!!element.showText} onChange={(showText) => onPatch({ showText })} theme={theme} />
+      </View>
+      <Text style={{ color: c.textMuted, fontSize: fs.small, marginTop: spacing * 0.5 }}>
+        Render
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: spacing * 0.3 }}>
+        {(["native", "raster"] as const).map((render) => (
+          <Chip
+            key={render}
+            label={render}
+            active={(element.render ?? "native") === render}
+            onPress={() => onPatch({ render })}
+            theme={theme}
+          />
+        ))}
       </View>
     </View>
   );
