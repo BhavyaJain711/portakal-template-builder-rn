@@ -151,6 +151,20 @@ export function BarCodeElementEditor({
           />
         ))}
       </View>
+      <Text style={{ color: c.textMuted, fontSize: fs.small, marginTop: spacing * 0.5 }}>
+        Align
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: spacing * 0.3 }}>
+        {(["left", "center", "right"] as const).map((align) => (
+          <Chip
+            key={align}
+            label={align}
+            active={(element.align ?? "center") === align}
+            onPress={() => onPatch({ align })}
+            theme={theme}
+          />
+        ))}
+      </View>
       <View style={{ marginTop: spacing * 0.4 }}>
         <Toggle label="Show readable text" value={element.showText !== false} onChange={(showText) => onPatch({ showText })} theme={theme} />
       </View>
