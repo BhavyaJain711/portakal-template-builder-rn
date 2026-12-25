@@ -6,7 +6,7 @@ Your app's end users assemble label templates visually — rows, cells, and elem
 
 - **Expo-first**, works on iOS, Android, tablet, and web (react-native-web)
 - Native components only — `TouchableOpacity`, `TextInput`, `ScrollView`, `Modal`, `FlatList`
-- Live `react-native-svg` preview of the exact `compileTemplate().svg` string — preview and printed output share the same resolved layout and can't drift
+- Live `react-native-svg` preview of the exact `compileTemplate().svg` string — preview and printed output share the same resolved layout and can't drift. The bundled Roboto Condensed Bold font is loaded automatically (via `@font-face` on web and optional `expo-font` on native) so preview widths match the compiler.
 - **Label or receipt preview** — toggle between the TSC label layout and the ESC/POS receipt layout
 - Barcode/QR elements expose a **native vs raster** toggle (stored on the element as `render`)
 - Responsive: portrait stacks (editor above, preview below); landscape/tablet/web goes two-pane with a sticky preview

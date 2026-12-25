@@ -17,6 +17,8 @@ export default defineConfig({
     "portakal-template",
     "expo-image-picker",
     "expo-image-manipulator",
+    "expo-font",
+    /\.ttf$/,
   ],
   outExtension({ format }) {
     return { js: format === "cjs" ? ".cjs" : ".mjs" };

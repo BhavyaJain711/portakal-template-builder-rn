@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { compileTemplate } from "portakal-template";
 import type { PrintSpec, TemplateSchema } from "portakal-template";
@@ -68,7 +68,45 @@ export function PreviewPanel({
   const [previewMode, setPreviewMode] = useState<"label" | "receipt">("label");
   // ESC/POS code view: human-readable tokens, or the exact escaped byte string.
   const [escposView, setEscposView] = useState<"display" | "escaped">("escaped");
+  const [previewFontReady, setPreviewFontReady] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load the bundled Roboto Condensed Bold so preview glyphs use the same
+  // metrics as the compiler's advance table (web via @font-face, native via
+  // expo-font). A remount after loading makes sure the SVG picks it up.
+  useEffect(() => {
+    let alive = true;
+    async function loadPreviewFont() {
+      try {
+        // Load the font asset lazily so importing this component in a
+        // non-bundler environment never tries to parse a TTF as JS.
+        const { previewFontAsset } = await import("../fontAsset.js");
+        if (Platform.OS === "web") {
+          if (typeof document !== "undefined") {
+            if (!document.getElementById("portakal-preview-font")) {
+              const style = document.createElement("style");
+              style.id = "portakal-preview-font";
+              style.textContent = `@font-face{font-family:'Roboto Condensed';src:url("${String(previewFontAsset)}") format("truetype");font-weight:700;font-style:normal;font-display:block;}`;
+              document.head.appendChild(style);
+            }
+            const fonts = document.fonts;
+            if (fonts) await fonts.load('700 16px "Roboto Condensed"');
+          }
+        } else {
+          const expoFont = await import("expo-font");
+          await expoFont.loadAsync({ "Roboto Condensed": previewFontAsset });
+        }
+      } catch (err) {
+        console.warn("PreviewPanel preview font load failed:", err);
+      } finally {
+        if (alive) setPreviewFontReady(true);
+      }
+    }
+    void loadPreviewFont();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const renderPreview = () => {
     try {
@@ -188,7 +226,12 @@ export function PreviewPanel({
         }}
       >
         {compiled ? (
-          <SvgXml xml={activeSvg ?? compiled.svg} width="100%" height="100%" />
+          <SvgXml
+            key={previewFontReady ? "preview-font-ready" : "preview-font-loading"}
+            xml={activeSvg ?? compiled.svg}
+            width="100%"
+            height="100%"
+          />
         ) : (
           <View style={{ alignItems: "center", paddingHorizontal: spacing }}>
             <Text style={{ color: c.textMuted, fontSize: fs.body, textAlign: "center" }}>
